@@ -96,6 +96,10 @@ input[type=text],input[type=number],select{height:32px;font-size:13px;padding:0 
 .func-btn.active-passing{background:#5F5E5A;color:#F1EFE8;border-color:#5F5E5A}
 .popup-actions{display:flex;gap:6px;margin-top:8px}
 .empty-state{text-align:center;padding:3rem;color:var(--text2);font-size:14px}
+.qr-modal-bg{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center}
+.qr-modal{background:var(--bg);border-radius:var(--rl);padding:1.5rem;text-align:center;min-width:240px}
+.qr-modal h2{font-size:15px;font-weight:500;margin-bottom:1rem}
+.qr-url{font-size:11px;color:var(--text2);word-break:break-all;margin-top:.75rem;padding:.5rem;background:var(--bg2);border-radius:var(--r)}
 .pin-hint{font-size:10px;color:var(--text3);margin-top:4px}
 </style>
 </head>
@@ -107,6 +111,7 @@ input[type=text],input[type=number],select{height:32px;font-size:13px;padding:0 
     <input type="text" id="search" placeholder="曲名で検索…" style="width:200px" oninput="render()">
     <button class="btn" onclick="exportJSON()">⬇ エクスポート</button>
     <label class="btn" style="cursor:pointer">⬆ インポート<input type="file" accept=".json" style="display:none" onchange="importJSON(event)"></label>
+    <button class="btn" onclick="showQR()">QR</button>
   </div>
   <div id="songs-list"></div>
 </div>
@@ -446,6 +451,18 @@ function applyAndClose(song,si,bi,beat,chord){
 }
 
 
+
+function showQR(){
+  const url=location.href.split('?')[0];
+  const qrUrl='https://api.qrserver.com/v1/create-qr-code/?size=200x200&data='+encodeURIComponent(url);
+  const bg=document.createElement('div');bg.className='qr-modal-bg';
+  bg.onclick=e=>{if(e.target===bg)bg.remove();};
+  const modal=document.createElement('div');modal.className='qr-modal';
+  modal.innerHTML='<h2>スマホで読み取り</h2><img src="'+qrUrl+'" width="200" height="200" style="border-radius:8px"><div class="qr-url">'+url+'</div>';
+  const cls=document.createElement('button');cls.className='btn btn-sm';cls.textContent='閉じる';cls.style.marginTop='.75rem';
+  cls.onclick=()=>bg.remove();
+  modal.appendChild(cls);bg.appendChild(modal);document.body.appendChild(bg);
+}
 function exportJSON(){
   const data=JSON.stringify({songs,pinnedChords},null,2);
   const a=document.createElement('a');
