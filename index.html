@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chord Notebook</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#ffffff;--bg2:#f5f4f0;--bg3:#eceae5;
+  --text:#1a1a1a;--text2:#666;--text3:#aaa;
+  --b1:rgba(0,0,0,0.1);--b2:rgba(0,0,0,0.2);--b3:rgba(0,0,0,0.35);
+  --r:8px;--rl:12px;
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#1e1e1e;--bg2:#2a2a2a;--bg3:#333;
+  --text:#e8e8e8;--text2:#aaa;--text3:#555;
+  --b1:rgba(255,255,255,0.08);--b2:rgba(255,255,255,0.18);--b3:rgba(255,255,255,0.3);
+}}
+body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',sans-serif;background:var(--bg3);color:var(--text);min-height:100vh}
+.app{max-width:980px;margin:0 auto;padding:1.5rem 1rem}
+h1{font-size:19px;font-weight:500;margin-bottom:1.25rem}
+
+/* toolbar */
+.toolbar{display:flex;gap:8px;align-items:center;margin-bottom:1rem;flex-wrap:wrap}
+.btn{height:32px;padding:0 12px;font-size:13px;border-radius:var(--r);border:0.5px solid var(--b2);background:var(--bg);color:var(--text);cursor:pointer}
+.btn:hover{background:var(--bg2)}
+.btn-primary{background:var(--text);color:var(--bg);border-color:var(--text)}
+.btn-primary:hover{opacity:.82}
+.btn-sm{height:26px;padding:0 8px;font-size:12px}
+input[type=text],input[type=number],select{height:32px;font-size:13px;padding:0 8px;border-radius:var(--r);border:0.5px solid var(--b2);background:var(--bg);color:var(--text)}
+
+/* song cards */
+.songs-list{display:flex;flex-direction:column;gap:8px}
+.song-card{background:var(--bg);border:0.5px solid var(--b1);border-radius:var(--rl);padding:1rem 1.25rem;cursor:pointer}
+.song-card:hover{border-color:var(--b2)}
+.song-card.active{border:1px solid var(--b3)}
+.song-header{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}
+.song-title-disp{font-size:15px;font-weight:500}
+.song-meta-row{font-size:12px;color:var(--text2);display:flex;gap:8px}
+.pill{display:inline-block;font-size:11px;padding:2px 7px;border-radius:99px;background:var(--bg2);color:var(--text2);border:0.5px solid var(--b1)}
+
+/* editor */
+.editor{background:var(--bg);border:1px solid var(--b2);border-radius:var(--rl);padding:1.25rem;margin-top:6px}
+.editor-hdr{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:1rem}
+.meta-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:1rem}
+.meta-g{display:flex;flex-direction:column;gap:3px}
+.meta-lbl{font-size:11px;color:var(--text3)}
+.divider{border:none;border-top:0.5px solid var(--b1);margin:.75rem 0}
+
+/* sections */
+.sections{display:flex;flex-direction:column;gap:10px;margin-bottom:10px}
+.sec-block{border:0.5px solid var(--b1);border-radius:var(--r);overflow:hidden}
+.sec-top{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--bg2);border-bottom:0.5px solid var(--b1)}
+.sec-name-inp{font-size:12px;font-weight:500;height:22px;padding:0 6px;border-radius:4px;border:0.5px solid var(--b2);background:var(--bg);color:var(--text2);width:90px}
+.sec-acts{margin-left:auto;display:flex;gap:4px}
+
+/* chord grid */
+.chord-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;padding:8px}
+.chord-cell{position:relative;height:54px;border:0.5px solid var(--b1);border-radius:6px;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:border-color .12s;user-select:none}
+.chord-cell:hover{border-color:var(--b3)}
+.chord-cell.filled{border-color:var(--b2)}
+.chord-name{font-size:13px;font-weight:500}
+.func-lbl{font-size:9px;margin-top:2px}
+.beat-num{position:absolute;top:3px;left:5px;font-size:9px;color:var(--text3)}
+
+/* POPUP */
+.popup-overlay{position:fixed;inset:0;z-index:9998;background:transparent}
+.popup{position:fixed;z-index:9999;background:var(--bg);border:0.5px solid var(--b3);border-radius:var(--rl);padding:12px;width:300px;max-height:80vh;overflow-y:auto}
+.popup-tabs{display:flex;gap:0;margin-bottom:10px;border:0.5px solid var(--b2);border-radius:var(--r);overflow:hidden}
+.popup-tab{flex:1;height:28px;font-size:12px;border:none;background:var(--bg2);color:var(--text2);cursor:pointer}
+.popup-tab.active{background:var(--text);color:var(--bg)}
+
+/* Palette tab */
+.palette-grid{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.palette-btn{font-size:12px;padding:4px 8px;border-radius:var(--r);border:0.5px solid var(--b2);background:var(--bg2);color:var(--text);cursor:pointer;white-space:nowrap}
+.palette-btn:hover{border-color:var(--b3)}
+.palette-btn.pinned{background:var(--text);color:var(--bg);border-color:var(--text)}
+.palette-section-lbl{font-size:11px;color:var(--text3);width:100%;margin-top:4px;margin-bottom:2px}
+
+/* Builder tab */
+.builder-row{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+.builder-lbl{font-size:11px;color:var(--text3);margin-bottom:3px}
+.root-btn,.type-btn{font-size:12px;padding:4px 7px;border-radius:var(--r);border:0.5px solid var(--b2);background:var(--bg2);color:var(--text);cursor:pointer}
+.root-btn.sel,.type-btn.sel{background:var(--text);color:var(--bg);border-color:var(--text)}
+.built-preview{font-size:16px;font-weight:500;text-align:center;padding:6px 0;color:var(--text)}
+
+/* func harmony */
+.func-section-lbl{font-size:11px;color:var(--text3);margin-bottom:3px;margin-top:6px}
+.func-row{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.func-btn{font-size:11px;padding:3px 8px;border-radius:99px;border:0.5px solid var(--b2);background:var(--bg2);color:var(--text2);cursor:pointer}
+.func-btn.active-tonic{background:#185FA5;color:#E6F1FB;border-color:#185FA5}
+.func-btn.active-subdominant{background:#0F6E56;color:#E1F5EE;border-color:#0F6E56}
+.func-btn.active-dominant{background:#993C1D;color:#FAECE7;border-color:#993C1D}
+.func-btn.active-secondary{background:#533AB7;color:#EEEDFE;border-color:#533AB7}
+.func-btn.active-passing{background:#5F5E5A;color:#F1EFE8;border-color:#5F5E5A}
+.popup-actions{display:flex;gap:6px;margin-top:8px}
+.empty-state{text-align:center;padding:3rem;color:var(--text2);font-size:14px}
+.pin-hint{font-size:10px;color:var(--text3);margin-top:4px}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>Chord Notebook</h1>
+  <div class="toolbar">
+    <button class="btn btn-primary" onclick="addSong()">+ 曲を追加</button>
+    <input type="text" id="search" placeholder="曲名で検索…" style="width:200px" oninput="render()">
+  </div>
+  <div id="songs-list"></div>
+</div>
+
+<script>
+const KEYS=['C','C#','Db','D','D#','Eb','E','F','F#','Gb','G','G#','Ab','A','A#','Bb','B'];
+const TIMES=['4/4','3/4','6/8','5/4','7/8','2/4'];
+const SECTION_NAMES=['Intro','Verse','Pre-Chorus','Chorus','Bridge','Outro','Solo','Interlude'];
+
+const CHORD_TYPES=[
+  {g:'基本',types:['','m','7','m7','maj7','mM7']},
+  {g:'テンション',types:['9','m9','maj9','add9','7(9)','m7(9)']},
+  {g:'サスペンド',types:['sus2','sus4','7sus4']},
+  {g:'拡張',types:['6','m6','dim','dim7','aug','aug7','11','13']},
+  {g:'分数',types:['on','/']}
+];
+const ALL_TYPES=CHORD_TYPES.flatMap(g=>g.types);
+
+const FUNCS=[
+  {id:'tonic',label:'I Tonic',color:'#185FA5'},
+  {id:'subdominant',label:'IV SubDom',color:'#0F6E56'},
+  {id:'dominant',label:'V Dom',color:'#993C1D'},
+  {id:'secondary',label:'SecV',color:'#533AB7'},
+  {id:'passing',label:'Pass',color:'#5F5E5A'},
+  {id:'',label:'—',color:''}
+];
+const FUNC_SHORT={tonic:'I',subdominant:'IV',dominant:'V',secondary:'SecV',passing:'Pass'};
+const FUNC_COLOR={tonic:'#185FA5',subdominant:'#0F6E56',dominant:'#B03A1E',secondary:'#533AB7',passing:'#888'};
+
+// Common chord palettes
+const PALETTE_COMMON=[
+  {g:'Major系',chords:['C','G','D','A','E','F','Bb','Eb']},
+  {g:'Minor系',chords:['Am','Em','Dm','Bm','Fm','Cm','Gm']},
+  {g:'Seventh',chords:['C7','G7','D7','A7','E7','F7','Cmaj7','Fmaj7','Gmaj7']},
+  {g:'Minor 7th',chords:['Am7','Em7','Dm7','Bm7','Cm7','Fm7','Gm7']},
+];
+
+let songs=[], activeSong=null;
+let pinnedChords=[];
+try{const d=localStorage.getItem('cn-songs');if(d)songs=JSON.parse(d);}catch(e){}
+try{const d=localStorage.getItem('cn-pins');if(d)pinnedChords=JSON.parse(d);}catch(e){}
+
+const save=()=>{
+  try{localStorage.setItem('cn-songs',JSON.stringify(songs));}catch(e){}
+  try{localStorage.setItem('cn-pins',JSON.stringify(pinnedChords));}catch(e){}
+};
+const newBeats=(n=16)=>Array(n).fill(null).map(()=>({chord:'',func:''}));
+const newSection=(name='Section')=>({name,beats:newBeats()});
+const newSong=()=>({id:Date.now().toString(),title:'新しい曲',key:'C',tempo:120,time:'4/4',
+  sections:[newSection('Intro'),newSection('Verse'),newSection('Chorus')]});
+
+function addSong(){const s=newSong();songs.unshift(s);activeSong=s.id;save();render();}
+
+function render(){
+  const list=document.getElementById('songs-list');
+  list.innerHTML='';
+  const q=(document.getElementById('search')?.value||'').toLowerCase();
+  const filtered=songs.filter(s=>s.title.toLowerCase().includes(q));
+  if(!filtered.length){
+    const e=document.createElement('div');e.className='empty-state';
+    e.textContent=songs.length?'一致する曲なし':'「+ 曲を追加」でコード進行を記録しよう';
+    list.appendChild(e);return;
+  }
+  filtered.forEach(song=>{
+    const card=document.createElement('div');
+    card.className='song-card'+(activeSong===song.id?' active':'');
+    const hdr=document.createElement('div');hdr.className='song-header';
+    const t=document.createElement('span');t.className='song-title-disp';t.textContent=song.title;
+    const m=document.createElement('div');m.className='song-meta-row';
+    m.innerHTML=`<span>${song.key}</span><span>${song.tempo} BPM</span><span>${song.time}</span>`;
+    hdr.appendChild(t);hdr.appendChild(m);card.appendChild(hdr);
+    const pills=document.createElement('div');pills.style.cssText='display:flex;gap:4px;flex-wrap:wrap';
+    song.sections.forEach(s=>{const p=document.createElement('span');p.className='pill';p.textContent=s.name;pills.appendChild(p);});
+    card.appendChild(pills);
+    card.onclick=()=>{activeSong=activeSong===song.id?null:song.id;render();};
+    list.appendChild(card);
+    if(activeSong===song.id){list.appendChild(buildEditor(song));}
+  });
+}
+
+function buildEditor(song){
+  const ed=document.createElement('div');ed.className='editor';
+  // header
+  const hdr=document.createElement('div');hdr.className='editor-hdr';
+  const ti=document.createElement('input');ti.type='text';ti.value=song.title;
+  ti.style.cssText='font-size:15px;font-weight:500;width:220px';
+  ti.oninput=()=>{song.title=ti.value;save();};
+  ti.onclick=e=>e.stopPropagation();
+  hdr.appendChild(ti);
+  const del=document.createElement('button');del.className='btn btn-sm';del.textContent='削除';
+  del.onclick=e=>{e.stopPropagation();if(!confirm(song.title+'を削除？'))return;songs=songs.filter(s=>s.id!==song.id);activeSong=null;save();render();};
+  hdr.appendChild(del);ed.appendChild(hdr);
+  // meta
+  const mr=document.createElement('div');mr.className='meta-row';
+  const mkSel=(arr,val,lbl,cb)=>{
+    const g=document.createElement('div');g.className='meta-g';
+    const l=document.createElement('div');l.className='meta-lbl';l.textContent=lbl;
+    const s=document.createElement('select');
+    arr.forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;if(v==val)o.selected=true;s.appendChild(o);});
+    s.onchange=()=>{cb(s.value);save();};s.onclick=e=>e.stopPropagation();
+    g.appendChild(l);g.appendChild(s);return g;
+  };
+  const mkNum=(val,lbl,cb)=>{
+    const g=document.createElement('div');g.className='meta-g';
+    const l=document.createElement('div');l.className='meta-lbl';l.textContent=lbl;
+    const i=document.createElement('input');i.type='number';i.value=val;i.min=40;i.max=260;i.style.width='65px';
+    i.oninput=()=>{cb(+i.value);save();};i.onclick=e=>e.stopPropagation();
+    g.appendChild(l);g.appendChild(i);return g;
+  };
+  mr.appendChild(mkSel(KEYS,song.key,'Key',v=>song.key=v));
+  mr.appendChild(mkNum(song.tempo,'Tempo',v=>song.tempo=v));
+  mr.appendChild(mkSel(TIMES,song.time,'拍子',v=>song.time=v));
+  ed.appendChild(mr);
+  const hr=document.createElement('hr');hr.className='divider';ed.appendChild(hr);
+  // sections
+  const secs=document.createElement('div');secs.className='sections';
+  song.sections.forEach((sec,si)=>{
+    const sb=document.createElement('div');sb.className='sec-block';
+    const top=document.createElement('div');top.className='sec-top';
+    const ni=document.createElement('input');ni.className='sec-name-inp';ni.value=sec.name;
+    ni.onclick=e=>e.stopPropagation();
+    ni.oninput=()=>{sec.name=ni.value;save();};
+    top.appendChild(ni);
+    const sa=document.createElement('div');sa.className='sec-acts';
+    const addB=document.createElement('button');addB.className='btn btn-sm';addB.textContent='+ 小節';
+    addB.onclick=e=>{e.stopPropagation();for(let i=0;i<4;i++)sec.beats.push({chord:'',func:''});save();render();};
+    const rmB=document.createElement('button');rmB.className='btn btn-sm';rmB.textContent='− 小節';
+    rmB.onclick=e=>{e.stopPropagation();if(sec.beats.length>4)sec.beats.splice(-4,4);save();render();};
+    const rmS=document.createElement('button');rmS.className='btn btn-sm';rmS.textContent='×';
+    rmS.onclick=e=>{e.stopPropagation();song.sections.splice(si,1);save();render();};
+    sa.appendChild(addB);sa.appendChild(rmB);sa.appendChild(rmS);top.appendChild(sa);sb.appendChild(top);
+    const grid=document.createElement('div');grid.className='chord-grid';
+    sec.beats.forEach((beat,bi)=>{
+      const cell=document.createElement('div');
+      cell.className='chord-cell'+(beat.chord?' filled':'');
+      const bn=document.createElement('span');bn.className='beat-num';bn.textContent=bi+1;cell.appendChild(bn);
+      if(beat.chord){
+        const cn=document.createElement('span');cn.className='chord-name';cn.textContent=beat.chord;cell.appendChild(cn);
+        if(beat.func){const fl=document.createElement('span');fl.className='func-lbl';fl.textContent=FUNC_SHORT[beat.func]||'';fl.style.color=FUNC_COLOR[beat.func]||'';cell.appendChild(fl);}
+      }
+      cell.onclick=e=>{e.stopPropagation();showPopup(song,si,bi,cell,beat);};
+      grid.appendChild(cell);
+    });
+    sb.appendChild(grid);secs.appendChild(sb);
+  });
+  const addSec=document.createElement('button');addSec.className='btn';addSec.textContent='+ セクション追加';
+  addSec.onclick=e=>{
+    e.stopPropagation();
+    const used=song.sections.map(s=>s.name);
+    const next=SECTION_NAMES.find(n=>!used.includes(n))||'Section';
+    song.sections.push(newSection(next));save();render();
+  };
+  secs.appendChild(addSec);ed.appendChild(secs);
+  ed.onclick=e=>e.stopPropagation();
+  return ed;
+}
+
+// ---- POPUP ----
+let popupState={tab:'palette',root:'C',type:'',func:''};
+
+function closePopup(){
+  const p=document.getElementById('chord-popup');if(p)p.remove();
+  const o=document.getElementById('popup-overlay');if(o)o.remove();
+}
+
+function showPopup(song,si,bi,cell,beat){
+  closePopup();
+  popupState.func=beat.func||'';
+  // detect root+type from existing chord
+  if(beat.chord){
+    const roots=['C#','Db','D#','Eb','F#','Gb','G#','Ab','A#','Bb','C','D','E','F','G','A','B'];
+    const foundRoot=roots.find(r=>beat.chord.startsWith(r));
+    if(foundRoot){popupState.root=foundRoot;popupState.type=beat.chord.slice(foundRoot.length);}
+    else{popupState.root='C';popupState.type='';}
+  }
+
+  const overlay=document.createElement('div');overlay.id='popup-overlay';overlay.className='popup-overlay';
+  overlay.onclick=closePopup;document.body.appendChild(overlay);
+
+  const wrap=document.createElement('div');wrap.className='popup';wrap.id='chord-popup';
+  wrap.onclick=e=>e.stopPropagation();
+
+  // tabs
+  const tabs=document.createElement('div');tabs.className='popup-tabs';
+  ['パレット','ビルダー'].forEach((lbl,i)=>{
+    const tb=document.createElement('button');tb.className='popup-tab'+(popupState.tab===['palette','builder'][i]?' active':'');
+    tb.textContent=lbl;
+    tb.onclick=()=>{popupState.tab=['palette','builder'][i];refreshPopup(wrap,song,si,bi,beat);};
+    tabs.appendChild(tb);
+  });
+  wrap.appendChild(tabs);
+
+  const content=document.createElement('div');content.id='popup-content';wrap.appendChild(content);
+  renderPopupContent(content,song,si,bi,beat);
+
+  const rect=cell.getBoundingClientRect();
+  let top=rect.bottom+6,left=rect.left;
+  if(left+310>window.innerWidth)left=window.innerWidth-314;
+  if(top+420>window.innerHeight)top=rect.top-430;
+  if(top<4)top=4;
+  wrap.style.top=top+'px';wrap.style.left=left+'px';
+  document.body.appendChild(wrap);
+}
+
+function refreshPopup(wrap,song,si,bi,beat){
+  // update tab styles
+  wrap.querySelectorAll('.popup-tab').forEach((tb,i)=>{
+    tb.className='popup-tab'+(popupState.tab===['palette','builder'][i]?' active':'');
+    tb.onclick=()=>{popupState.tab=['palette','builder'][i];refreshPopup(wrap,song,si,bi,beat);};
+  });
+  const content=document.getElementById('popup-content');
+  content.innerHTML='';
+  renderPopupContent(content,song,si,bi,beat);
+}
+
+function renderPopupContent(content,song,si,bi,beat){
+  if(popupState.tab==='palette'){
+    renderPaletteTab(content,song,si,bi,beat);
+  } else {
+    renderBuilderTab(content,song,si,bi,beat);
+  }
+  renderFuncSection(content,song,si,bi,beat);
+  renderPopupActions(content,song,si,bi,beat);
+}
+
+function renderPaletteTab(content,song,si,bi,beat){
+  // pinned
+  if(pinnedChords.length){
+    const lbl=document.createElement('div');lbl.className='palette-section-lbl';lbl.textContent='⭐ ピン留め';
+    content.appendChild(lbl);
+    const pg=document.createElement('div');pg.className='palette-grid';
+    pinnedChords.forEach(ch=>{
+      const b=document.createElement('button');b.className='palette-btn pinned';b.textContent=ch;
+      b.onclick=()=>applyAndClose(song,si,bi,beat,ch);
+      const unpin=document.createElement('span');unpin.textContent=' ×';unpin.style.cssText='font-size:10px;opacity:.6;cursor:pointer';
+      unpin.onclick=e=>{e.stopPropagation();pinnedChords=pinnedChords.filter(x=>x!==ch);save();const wrap=document.getElementById('chord-popup');if(wrap)refreshPopup(wrap,song,si,bi,beat);};
+      b.appendChild(unpin);pg.appendChild(b);
+    });
+    content.appendChild(pg);
+  }
+  PALETTE_COMMON.forEach(group=>{
+    const lbl=document.createElement('div');lbl.className='palette-section-lbl';lbl.textContent=group.g;
+    content.appendChild(lbl);
+    const pg=document.createElement('div');pg.className='palette-grid';
+    group.chords.forEach(ch=>{
+      const b=document.createElement('button');b.className='palette-btn';b.textContent=ch;
+      b.onclick=()=>applyAndClose(song,si,bi,beat,ch);
+      pg.appendChild(b);
+    });
+    content.appendChild(pg);
+  });
+  const hint=document.createElement('div');hint.className='pin-hint';hint.textContent='ビルダーで作ったコードをピン留めできます';
+  content.appendChild(hint);
+}
+
+function renderBuilderTab(content,song,si,bi,beat){
+  // roots
+  const rlbl=document.createElement('div');rlbl.className='builder-lbl';rlbl.textContent='ルート音';
+  content.appendChild(rlbl);
+  const rrow=document.createElement('div');rrow.className='builder-row';
+  KEYS.forEach(k=>{
+    const b=document.createElement('button');b.className='root-btn'+(popupState.root===k?' sel':'');
+    b.textContent=k;
+    b.onclick=()=>{popupState.root=k;updatePreview();rrow.querySelectorAll('.root-btn').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');};
+    rrow.appendChild(b);
+  });
+  content.appendChild(rrow);
+  // types
+  const tlbl=document.createElement('div');tlbl.className='builder-lbl';tlbl.textContent='コードタイプ';tlbl.style.marginTop='6px';
+  content.appendChild(tlbl);
+  CHORD_TYPES.forEach(grp=>{
+    const gl=document.createElement('div');gl.className='palette-section-lbl';gl.textContent=grp.g;content.appendChild(gl);
+    const tr=document.createElement('div');tr.className='builder-row';
+    grp.types.forEach(tp=>{
+      const b=document.createElement('button');b.className='type-btn'+(popupState.type===tp?' sel':'');
+      b.textContent=tp||'Major';
+      b.onclick=()=>{popupState.type=tp;updatePreview();tr.parentElement.querySelectorAll('.type-btn').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');};
+      tr.appendChild(b);
+    });
+    content.appendChild(tr);
+  });
+  // preview
+  const preview=document.createElement('div');preview.className='built-preview';preview.id='built-preview';
+  preview.textContent=popupState.root+popupState.type;
+  content.appendChild(preview);
+  // pin button
+  const pinrow=document.createElement('div');pinrow.style.cssText='display:flex;gap:6px;align-items:center;margin-top:4px';
+  const pinBtn=document.createElement('button');pinBtn.className='btn btn-sm';pinBtn.textContent='⭐ パレットにピン留め';
+  pinBtn.onclick=()=>{
+    const ch=popupState.root+popupState.type;
+    if(!pinnedChords.includes(ch)){pinnedChords.push(ch);save();}
+  };
+  pinrow.appendChild(pinBtn);
+  const useBtn=document.createElement('button');useBtn.className='btn btn-primary btn-sm';useBtn.textContent='このコードを使う';
+  useBtn.onclick=()=>applyAndClose(song,si,bi,beat,popupState.root+popupState.type);
+  pinrow.appendChild(useBtn);
+  content.appendChild(pinrow);
+}
+
+function updatePreview(){
+  const p=document.getElementById('built-preview');
+  if(p)p.textContent=popupState.root+popupState.type;
+}
+
+function renderFuncSection(content,song,si,bi,beat){
+  const lbl=document.createElement('div');lbl.className='func-section-lbl';lbl.textContent='機能和声';
+  content.appendChild(lbl);
+  const fr=document.createElement('div');fr.className='func-row';
+  FUNCS.forEach(f=>{
+    const b=document.createElement('button');
+    b.className='func-btn'+(popupState.func===f.id&&f.id?' active-'+f.id:'');
+    b.textContent=f.label;
+    b.onclick=()=>{
+      popupState.func=f.id;
+      fr.querySelectorAll('.func-btn').forEach(x=>{x.className='func-btn';});
+      if(f.id)b.className='func-btn active-'+f.id;
+    };
+    fr.appendChild(b);
+  });
+  content.appendChild(fr);
+}
+
+function renderPopupActions(content,song,si,bi,beat){
+  const acts=document.createElement('div');acts.className='popup-actions';
+  const ok=document.createElement('button');ok.className='btn btn-primary btn-sm';ok.textContent='保存';
+  ok.onclick=()=>{
+    const ch=popupState.tab==='builder'?popupState.root+popupState.type:beat.chord;
+    beat.chord=ch;beat.func=popupState.func;save();closePopup();render();
+  };
+  const clr=document.createElement('button');clr.className='btn btn-sm';clr.textContent='クリア';
+  clr.onclick=()=>{beat.chord='';beat.func='';save();closePopup();render();};
+  acts.appendChild(ok);acts.appendChild(clr);content.appendChild(acts);
+}
+
+function applyAndClose(song,si,bi,beat,chord){
+  beat.chord=chord;beat.func=popupState.func;save();closePopup();render();
+}
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePopup();});
+render();
+</script>
+</body>
+</html>
