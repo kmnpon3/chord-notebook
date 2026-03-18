@@ -105,6 +105,8 @@ input[type=text],input[type=number],select{height:32px;font-size:13px;padding:0 
   <div class="toolbar">
     <button class="btn btn-primary" onclick="addSong()">+ 曲を追加</button>
     <input type="text" id="search" placeholder="曲名で検索…" style="width:200px" oninput="render()">
+    <button class="btn" onclick="exportJSON()">⬇ エクスポート</button>
+    <label class="btn" style="cursor:pointer">⬆ インポート<input type="file" accept=".json" style="display:none" onchange="importJSON(event)"></label>
   </div>
   <div id="songs-list"></div>
 </div>
@@ -443,6 +445,33 @@ function applyAndClose(song,si,bi,beat,chord){
   beat.chord=chord;beat.func=popupState.func;save();closePopup();render();
 }
 
+
+function exportJSON(){
+  const data=JSON.stringify({songs,pinnedChords},null,2);
+  const a=document.createElement('a');
+  a.href='data:application/json;charset=utf-8,'+encodeURIComponent(data);
+  a.download='chord_notebook_'+new Date().toISOString().slice(0,10)+'.json';
+  a.click();
+}
+function importJSON(e){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const d=JSON.parse(ev.target.result);
+      if(!d.songs)throw new Error();
+      if(!confirm('インポートすると現在のデータと統合されます。続けますか？'))return;
+      // merge by id
+      const existingIds=new Set(songs.map(s=>s.id));
+      d.songs.forEach(s=>{if(!existingIds.has(s.id))songs.push(s);});
+      if(d.pinnedChords)d.pinnedChords.forEach(c=>{if(!pinnedChords.includes(c))pinnedChords.push(c);});
+      save();render();
+      alert('インポート完了！');
+    }catch(err){alert('JSONの読み込みに失敗しました');}
+  };
+  reader.readAsText(file);
+  e.target.value='';
+}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closePopup();});
 render();
 </script>
