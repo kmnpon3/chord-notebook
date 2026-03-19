@@ -270,7 +270,7 @@ function buildEditor(song){
 }
 
 // ---- POPUP ----
-let popupState={tab:'palette',root:'C',type:'',func:''};
+let popupState={tab:'palette',root:'C',type:'',func:'',bassNote:''};
 
 function closePopup(){
   const p=document.getElementById('chord-popup');if(p)p.remove();
@@ -280,6 +280,7 @@ function closePopup(){
 function showPopup(song,si,bi,cell,beat){
   closePopup();
   popupState.func=beat.func||'';
+  popupState.bassNote='';
   // detect root+type from existing chord
   if(beat.chord){
     const roots=['C#','Db','D#','Eb','F#','Gb','G#','Ab','A#','Bb','C','D','E','F','G','A','B'];
@@ -388,32 +389,75 @@ function renderBuilderTab(content,song,si,bi,beat){
     grp.types.forEach(tp=>{
       const b=document.createElement('button');b.className='type-btn'+(popupState.type===tp?' sel':'');
       b.textContent=tp||'Major';
-      b.onclick=()=>{popupState.type=tp;updatePreview();tr.parentElement.querySelectorAll('.type-btn').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');};
+      b.onclick=()=>{
+        popupState.type=tp;
+        if(tp!=='on'&&tp!=='/') popupState.bassNote='';
+        const bw=document.getElementById('bass-wrap');
+        if(bw)bw.style.display=(tp==='on'||tp==='/')?'block':'none';
+        updatePreview();
+        tr.parentElement.querySelectorAll('.type-btn').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');
+      };;
       tr.appendChild(b);
     });
     content.appendChild(tr);
   });
+  // bass note buttons (shown when type === 'on' or '/')
+  const bassWrap=document.createElement('div');bassWrap.id='bass-wrap';
+  const isBass=popupState.type==='on'||popupState.type==='/';
+  bassWrap.style.cssText='margin-bottom:6px;display:'+(isBass?'block':'none');
+  const bassLbl=document.createElement('div');bassLbl.className='builder-lbl';bassLbl.textContent='ベース音';
+  bassWrap.appendChild(bassLbl);
+  const bassRow=document.createElement('div');bassRow.className='builder-row';bassRow.id='bass-row';
+  KEYS.forEach(k=>{
+    const b=document.createElement('button');b.className='root-btn'+(popupState.bassNote===k?' sel':'');
+    b.textContent=k;
+    b.onclick=()=>{
+      popupState.bassNote=k;updatePreview();
+      bassRow.querySelectorAll('.root-btn').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');
+    };
+    bassRow.appendChild(b);
+  });
+  bassWrap.appendChild(bassRow);
+  content.appendChild(bassWrap);
+
   // preview
   const preview=document.createElement('div');preview.className='built-preview';preview.id='built-preview';
-  preview.textContent=popupState.root+popupState.type;
+  const sep2=popupState.type==='on'?'on':popupState.type==='/'?'/':null;
+  preview.textContent=sep2?(popupState.root+sep2+(popupState.bassNote||'?')):popupState.root+popupState.type;
   content.appendChild(preview);
   // pin button
   const pinrow=document.createElement('div');pinrow.style.cssText='display:flex;gap:6px;align-items:center;margin-top:4px';
   const pinBtn=document.createElement('button');pinBtn.className='btn btn-sm';pinBtn.textContent='⭐ パレットにピン留め';
   pinBtn.onclick=()=>{
-    const ch=popupState.root+popupState.type;
+    const ch=buildChord();
     if(!pinnedChords.includes(ch)){pinnedChords.push(ch);save();}
   };
   pinrow.appendChild(pinBtn);
   const useBtn=document.createElement('button');useBtn.className='btn btn-primary btn-sm';useBtn.textContent='このコードを使う';
-  useBtn.onclick=()=>applyAndClose(song,si,bi,beat,popupState.root+popupState.type);
+  useBtn.onclick=()=>{
+    const ch=buildChord();
+    applyAndClose(song,si,bi,beat,ch);
+  };
   pinrow.appendChild(useBtn);
   content.appendChild(pinrow);
 }
 
+function buildChord(){
+  const sep=popupState.type==='on'?'on':popupState.type==='/'?'/':null;
+  if(sep) return popupState.root+sep+(popupState.bassNote||'');
+  return popupState.root+popupState.type;
+}
 function updatePreview(){
   const p=document.getElementById('built-preview');
-  if(p)p.textContent=popupState.root+popupState.type;
+  if(!p)return;
+  const sep=popupState.type==='on'?'on':popupState.type==='/'?'/':null;
+  if(sep&&popupState.bassNote){
+    p.textContent=popupState.root+(popupState.type===''?'':popupState.type.replace('on','').replace('/',''))+sep+popupState.bassNote;
+  } else if(sep){
+    p.textContent=popupState.root+sep+'?';
+  } else {
+    p.textContent=popupState.root+popupState.type;
+  }
 }
 
 function renderFuncSection(content,song,si,bi,beat){
@@ -438,7 +482,7 @@ function renderPopupActions(content,song,si,bi,beat){
   const acts=document.createElement('div');acts.className='popup-actions';
   const ok=document.createElement('button');ok.className='btn btn-primary btn-sm';ok.textContent='保存';
   ok.onclick=()=>{
-    const ch=popupState.tab==='builder'?popupState.root+popupState.type:beat.chord;
+    const ch=popupState.tab==='builder'?buildChord():beat.chord;
     beat.chord=ch;beat.func=popupState.func;save();closePopup();render();
   };
   const clr=document.createElement('button');clr.className='btn btn-sm';clr.textContent='クリア';
